@@ -1705,6 +1705,56 @@ private fun applyEqualizerSettings() {
     )
 }
 
+private fun attachEqualizers() {
+    if (!::eqSwitch.isInitialized) return
+
+    applyEqualizerSettings()
+
+    var attempted = 0
+    var attached = 0
+
+    if (originalReady) {
+        originalPlayer?.let { player ->
+            attempted++
+            if (equalizerController.attach(player)) {
+                attached++
+            }
+        }
+    }
+
+    if (recordingReady) {
+        recordingPlayer?.let { player ->
+            attempted++
+            if (equalizerController.attach(player)) {
+                attached++
+            }
+        }
+    }
+
+    extraClipPlayers.forEach { entry ->
+        if (entry.ready) {
+            attempted++
+
+            if (equalizerController.attach(entry.player)) {
+                attached++
+            }
+        }
+    }
+
+    if (eqSwitch.isChecked &&
+        attempted > 0 &&
+        attached < attempted
+    ) {
+        equalizerStatus.setText(
+            R.string.equalizer_unavailable
+        )
+    } else {
+        equalizerStatus.setText(
+            R.string.equalizer_preview_only
+        )
+    }
+}
+
 private fun saveEqualizerSettings() {
     try {
         projectStore.update(
