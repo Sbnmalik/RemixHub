@@ -1453,6 +1453,22 @@ resetEqButton.setOnClickListener {
         if (::visualTimeline.isInitialized) {
             visualTimeline.isEnabled = !audioRecorder.isRecording && !exporting
         }
+        if (::eqSwitch.isInitialized) {
+    val canEditEffects =
+        !audioRecorder.isRecording && !exporting
+
+    eqSwitch.isEnabled = canEditEffects
+    resetEqButton.isEnabled = canEditEffects
+
+    bassSeek.isEnabled =
+        canEditEffects && eqSwitch.isChecked
+
+    midSeek.isEnabled =
+        canEditEffects && eqSwitch.isChecked
+
+    trebleSeek.isEnabled =
+        canEditEffects && eqSwitch.isChecked
+}
     }
 
     private fun refreshTimelineDuration() {
