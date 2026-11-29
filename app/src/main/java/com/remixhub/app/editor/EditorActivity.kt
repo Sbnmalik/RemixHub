@@ -109,7 +109,7 @@ class EditorActivity : Activity() {
     private lateinit var midText: TextView
     private lateinit var trebleText: TextView
     private lateinit var equalizerStatus: TextView
-    
+
 private lateinit var resetEqButton: Button
 
     private val timelineTicker = object : Runnable {
@@ -135,6 +135,75 @@ private lateinit var resetEqButton: Button
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_editor)
         clipContainer = findViewById(R.id.clipContainer)
+
+eqSwitch = findViewById(R.id.switchEqualizer)
+
+bassSeek = findViewById(R.id.seekBass)
+midSeek = findViewById(R.id.seekMid)
+trebleSeek = findViewById(R.id.seekTreble)
+
+bassText = findViewById(R.id.textBassValue)
+midText = findViewById(R.id.textMidValue)
+trebleText = findViewById(R.id.textTrebleValue)
+
+equalizerStatus =
+    findViewById(R.id.textEqualizerStatus)
+
+resetEqButton =
+    findViewById(R.id.btnResetEqualizer)
+
+// Load saved values before attaching listeners.
+eqSwitch.isChecked = project.eqEnabled
+
+bassSeek.progress = project.eqBassDb + 10
+midSeek.progress = project.eqMidDb + 10
+trebleSeek.progress = project.eqTrebleDb + 10
+
+refreshEqualizerUi()
+
+eqSwitch.setOnCheckedChangeListener { _, _ ->
+    refreshEqualizerUi()
+    applyEqualizerSettings()
+    saveEqualizerSettings()
+}
+
+val eqListener = object : SeekBar.OnSeekBarChangeListener {
+    override fun onProgressChanged(
+        seekBar: SeekBar,
+        progress: Int,
+        fromUser: Boolean
+    ) {
+        if (fromUser) {
+            refreshEqualizerUi()
+            applyEqualizerSettings()
+        }
+    }
+
+    override fun onStartTrackingTouch(
+        seekBar: SeekBar
+    ) = Unit
+
+    override fun onStopTrackingTouch(
+        seekBar: SeekBar
+    ) {
+        saveEqualizerSettings()
+    }
+}
+
+bassSeek.setOnSeekBarChangeListener(eqListener)
+midSeek.setOnSeekBarChangeListener(eqListener)
+trebleSeek.setOnSeekBarChangeListener(eqListener)
+
+resetEqButton.setOnClickListener {
+    bassSeek.progress = 10
+    midSeek.progress = 10
+    trebleSeek.progress = 10
+
+    refreshEqualizerUi()
+    applyEqualizerSettings()
+    saveEqualizerSettings()
+}
+
 
         audioRecorder = AudioRecorder(applicationContext)
         projectStore = ProjectStore(this)
