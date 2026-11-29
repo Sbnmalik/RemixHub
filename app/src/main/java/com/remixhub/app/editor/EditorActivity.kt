@@ -152,13 +152,6 @@ equalizerStatus =
 resetEqButton =
     findViewById(R.id.btnResetEqualizer)
 
-// Load saved values before attaching listeners.
-eqSwitch.isChecked = project.eqEnabled
-
-bassSeek.progress = project.eqBassDb + 10
-midSeek.progress = project.eqMidDb + 10
-trebleSeek.progress = project.eqTrebleDb + 10
-
 refreshEqualizerUi()
 
 eqSwitch.setOnCheckedChangeListener { _, _ ->
@@ -222,6 +215,12 @@ resetEqButton.setOnClickListener {
             finish()
             return
         }
+
+        eqSwitch.isChecked = project.eqEnabled
+
+        bassSeek.progress = project.eqBassDb + 10
+        midSeek.progress = project.eqMidDb + 10
+        trebleSeek.progress = project.eqTrebleDb + 10
 
         val selectedClip = project.clips.firstOrNull {
             it.id == project.activeClipId
