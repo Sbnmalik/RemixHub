@@ -204,7 +204,6 @@ resetEqButton.setOnClickListener {
     saveEqualizerSettings()
 }
 
-
         audioRecorder = AudioRecorder(applicationContext)
         projectStore = ProjectStore(this)
 
@@ -1670,6 +1669,61 @@ resetEqButton.setOnClickListener {
             refreshVisualTimeline()
         }
     }
+
+private fun refreshEqualizerUi() {
+    if (!::eqSwitch.isInitialized) return
+
+    val bass = bassSeek.progress - 10
+    val mid = midSeek.progress - 10
+    val treble = trebleSeek.progress - 10
+
+    bassText.text = getString(
+        R.string.equalizer_value, "Bass", bass
+    )
+
+    midText.text = getString(
+        R.string.equalizer_value, "Midrange", mid
+    )
+
+    trebleText.text = getString(
+        R.string.equalizer_value, "Treble", treble
+    )
+
+    bassSeek.isEnabled = eqSwitch.isChecked
+    midSeek.isEnabled = eqSwitch.isChecked
+    trebleSeek.isEnabled = eqSwitch.isChecked
+}
+
+private fun applyEqualizerSettings() {
+    if (!::eqSwitch.isInitialized) return
+
+    equalizerController.configure(
+        enabled = eqSwitch.isChecked,
+        bassDb = bassSeek.progress - 10,
+        midDb = midSeek.progress - 10,
+        trebleDb = trebleSeek.progress - 10
+    )
+}
+
+private fun saveEqualizerSettings() {
+    try {
+        projectStore.update(
+            projectId,
+            "Equalizer settings changed"
+        ) { project ->
+            project.copy(
+                eqEnabled = eqSwitch.isChecked,
+                eqBassDb = bassSeek.progress - 10,
+                eqMidDb = midSeek.progress - 10,
+                eqTrebleDb = trebleSeek.progress - 10
+            )
+        }
+    } catch (_: Exception) {
+        equalizerStatus.setText(
+            R.string.equalizer_save_error
+        )
+    }
+}
 
     private fun refreshVisualTimeline() {
         if (!::visualTimeline.isInitialized) return
