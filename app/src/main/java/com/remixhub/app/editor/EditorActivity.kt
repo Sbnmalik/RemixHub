@@ -29,6 +29,8 @@ import com.remixhub.app.data.RecordingClip
 import java.io.File
 import java.util.Locale
 import java.util.UUID
+import android.widget.Switch
+import com.remixhub.app.audio.EqualizerController
 
 class EditorActivity : Activity() {
 
@@ -97,6 +99,19 @@ class EditorActivity : Activity() {
 
     private val timelineHandler = Handler(Looper.getMainLooper())
 
+    private val equalizerController = EqualizerController()
+
+    private lateinit var eqSwitch: Switch
+    private lateinit var bassSeek: SeekBar
+    private lateinit var midSeek: SeekBar
+    private lateinit var trebleSeek: SeekBar
+    private lateinit var bassText: TextView
+    private lateinit var midText: TextView
+    private lateinit var trebleText: TextView
+    private lateinit var equalizerStatus: TextView
+
+private lateinit var resetEqButton: Button
+
     private val timelineTicker = object : Runnable {
         override fun run() {
             if (!isPlaying) return
@@ -121,6 +136,67 @@ class EditorActivity : Activity() {
         setContentView(R.layout.activity_editor)
         clipContainer = findViewById(R.id.clipContainer)
 
+eqSwitch = findViewById(R.id.switchEqualizer)
+
+bassSeek = findViewById(R.id.seekBass)
+midSeek = findViewById(R.id.seekMid)
+trebleSeek = findViewById(R.id.seekTreble)
+
+bassText = findViewById(R.id.textBassValue)
+midText = findViewById(R.id.textMidValue)
+trebleText = findViewById(R.id.textTrebleValue)
+
+equalizerStatus =
+    findViewById(R.id.textEqualizerStatus)
+
+resetEqButton =
+    findViewById(R.id.btnResetEqualizer)
+
+refreshEqualizerUi()
+
+eqSwitch.setOnCheckedChangeListener { _, _ ->
+    refreshEqualizerUi()
+    applyEqualizerSettings()
+    saveEqualizerSettings()
+}
+
+val eqListener = object : SeekBar.OnSeekBarChangeListener {
+    override fun onProgressChanged(
+        seekBar: SeekBar,
+        progress: Int,
+        fromUser: Boolean
+    ) {
+        if (fromUser) {
+            refreshEqualizerUi()
+            applyEqualizerSettings()
+        }
+    }
+
+    override fun onStartTrackingTouch(
+        seekBar: SeekBar
+    ) = Unit
+
+    override fun onStopTrackingTouch(
+        seekBar: SeekBar
+    ) {
+        saveEqualizerSettings()
+    }
+}
+
+bassSeek.setOnSeekBarChangeListener(eqListener)
+midSeek.setOnSeekBarChangeListener(eqListener)
+trebleSeek.setOnSeekBarChangeListener(eqListener)
+
+resetEqButton.setOnClickListener {
+    bassSeek.progress = 10
+    midSeek.progress = 10
+    trebleSeek.progress = 10
+
+    refreshEqualizerUi()
+    applyEqualizerSettings()
+    saveEqualizerSettings()
+}
+
         audioRecorder = AudioRecorder(applicationContext)
         projectStore = ProjectStore(this)
 
@@ -139,6 +215,12 @@ class EditorActivity : Activity() {
             finish()
             return
         }
+
+        eqSwitch.isChecked = project.eqEnabled
+
+        bassSeek.progress = project.eqBassDb + 10
+        midSeek.progress = project.eqMidDb + 10
+        trebleSeek.progress = project.eqTrebleDb + 10
 
         val selectedClip = project.clips.firstOrNull {
             it.id == project.activeClipId
@@ -996,6 +1078,7 @@ class EditorActivity : Activity() {
         }
 
         updateControls()
+        attachEqualizers()
     }
 
     // TWO-TRACK PLAYBACK
@@ -1290,6 +1373,7 @@ class EditorActivity : Activity() {
     }
 
     private fun releasePlayers() {
+        equalizerController.releaseAll()
         timelineHandler.removeCallbacks(timelineTicker)
         val oldOriginal = originalPlayer
         val oldRecording = recordingPlayer
@@ -1368,6 +1452,22 @@ class EditorActivity : Activity() {
         if (::visualTimeline.isInitialized) {
             visualTimeline.isEnabled = !audioRecorder.isRecording && !exporting
         }
+        if (::eqSwitch.isInitialized) {
+    val canEditEffects =
+        !audioRecorder.isRecording && !exporting
+
+    eqSwitch.isEnabled = canEditEffects
+    resetEqButton.isEnabled = canEditEffects
+
+    bassSeek.isEnabled =
+        canEditEffects && eqSwitch.isChecked
+
+    midSeek.isEnabled =
+        canEditEffects && eqSwitch.isChecked
+
+    trebleSeek.isEnabled =
+        canEditEffects && eqSwitch.isChecked
+}
     }
 
     private fun refreshTimelineDuration() {
@@ -1586,6 +1686,111 @@ class EditorActivity : Activity() {
             refreshVisualTimeline()
         }
     }
+
+private fun refreshEqualizerUi() {
+    if (!::eqSwitch.isInitialized) return
+
+    val bass = bassSeek.progress - 10
+    val mid = midSeek.progress - 10
+    val treble = trebleSeek.progress - 10
+
+    bassText.text = getString(
+        R.string.equalizer_value, "Bass", bass
+    )
+
+    midText.text = getString(
+        R.string.equalizer_value, "Midrange", mid
+    )
+
+    trebleText.text = getString(
+        R.string.equalizer_value, "Treble", treble
+    )
+
+    bassSeek.isEnabled = eqSwitch.isChecked
+    midSeek.isEnabled = eqSwitch.isChecked
+    trebleSeek.isEnabled = eqSwitch.isChecked
+}
+
+private fun applyEqualizerSettings() {
+    if (!::eqSwitch.isInitialized) return
+
+    equalizerController.configure(
+        enabled = eqSwitch.isChecked,
+        bassDb = bassSeek.progress - 10,
+        midDb = midSeek.progress - 10,
+        trebleDb = trebleSeek.progress - 10
+    )
+}
+
+private fun attachEqualizers() {
+    if (!::eqSwitch.isInitialized) return
+
+    applyEqualizerSettings()
+
+    var attempted = 0
+    var attached = 0
+
+    if (originalReady) {
+        originalPlayer?.let { player ->
+            attempted++
+            if (equalizerController.attach(player)) {
+                attached++
+            }
+        }
+    }
+
+    if (recordingReady) {
+        recordingPlayer?.let { player ->
+            attempted++
+            if (equalizerController.attach(player)) {
+                attached++
+            }
+        }
+    }
+
+    extraClipPlayers.forEach { entry ->
+        if (entry.ready) {
+            attempted++
+
+            if (equalizerController.attach(entry.player)) {
+                attached++
+            }
+        }
+    }
+
+    if (eqSwitch.isChecked &&
+        attempted > 0 &&
+        attached < attempted
+    ) {
+        equalizerStatus.setText(
+            R.string.equalizer_unavailable
+        )
+    } else {
+        equalizerStatus.setText(
+            R.string.equalizer_preview_only
+        )
+    }
+}
+
+private fun saveEqualizerSettings() {
+    try {
+        projectStore.update(
+            projectId,
+            "Equalizer settings changed"
+        ) { project ->
+            project.copy(
+                eqEnabled = eqSwitch.isChecked,
+                eqBassDb = bassSeek.progress - 10,
+                eqMidDb = midSeek.progress - 10,
+                eqTrebleDb = trebleSeek.progress - 10
+            )
+        }
+    } catch (_: Exception) {
+        equalizerStatus.setText(
+            R.string.equalizer_save_error
+        )
+    }
+}
 
     private fun refreshVisualTimeline() {
         if (!::visualTimeline.isInitialized) return

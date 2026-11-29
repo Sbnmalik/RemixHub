@@ -12,5 +12,9 @@ data class RemixProject(
     val recordingOffsetMs: Int = 0,
     val clips: List<RecordingClip> = emptyList(),
     val activeClipId: String? = null,
+    val eqEnabled: Boolean = false,
+    val eqBassDb: Int = 0,
+    val eqMidDb: Int = 0,
+    val eqTrebleDb: Int = 0,
     val history: List<String> = emptyList()
 )
