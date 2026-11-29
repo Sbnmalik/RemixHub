@@ -72,4 +72,15 @@
     <string name="clip_name_changed">Recording renamed.</string>
     <string name="clip_deleted">Recording deleted.</string>
     <string name="clip_edit_error">Unable to save recording changes.</string>
+
+    <string name="equalizer_title">Audio Equalizer</string>
+    <string name="equalizer_enable">Enable Equalizer</string>
+    <string name="equalizer_bass">Bass</string>
+    <string name="equalizer_mid">Midrange</string>
+    <string name="equalizer_treble">Treble</string>
+    <string name="equalizer_reset">Reset Equalizer</string>
+    <string name="equalizer_value">%1$s: %2$+d dB</string>
+    <string name="equalizer_preview_only">Equalizer affects live playback only. Exported WAV files do not include EQ yet.</string>
+    <string name="equalizer_unavailable">Equalizer is unavailable for one or more audio layers on this device.</string>
+    <string name="equalizer_save_error">Unable to save equalizer settings.</string>
 </resources>
