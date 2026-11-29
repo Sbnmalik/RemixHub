@@ -1079,6 +1079,7 @@ resetEqButton.setOnClickListener {
         }
 
         updateControls()
+        attachEqualizers()
     }
 
     // TWO-TRACK PLAYBACK
@@ -1373,6 +1374,7 @@ resetEqButton.setOnClickListener {
     }
 
     private fun releasePlayers() {
+        equalizerController.releaseAll()
         timelineHandler.removeCallbacks(timelineTicker)
         val oldOriginal = originalPlayer
         val oldRecording = recordingPlayer
