@@ -29,6 +29,8 @@ import com.remixhub.app.data.RecordingClip
 import java.io.File
 import java.util.Locale
 import java.util.UUID
+import android.widget.Switch
+import com.remixhub.app.audio.EqualizerController
 
 class EditorActivity : Activity() {
 
@@ -96,6 +98,19 @@ class EditorActivity : Activity() {
     private var selectedClipMuted = false
 
     private val timelineHandler = Handler(Looper.getMainLooper())
+
+    private val equalizerController = EqualizerController()
+
+    private lateinit var eqSwitch: Switch
+    private lateinit var bassSeek: SeekBar
+    private lateinit var midSeek: SeekBar
+    private lateinit var trebleSeek: SeekBar
+    private lateinit var bassText: TextView
+    private lateinit var midText: TextView
+    private lateinit var trebleText: TextView
+    private lateinit var equalizerStatus: TextView
+    
+private lateinit var resetEqButton: Button
 
     private val timelineTicker = object : Runnable {
         override fun run() {
