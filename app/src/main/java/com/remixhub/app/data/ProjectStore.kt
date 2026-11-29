@@ -72,7 +72,14 @@ class ProjectStore(context: Context) {
                 clips = clips,
                 activeClipId = item.optString("activeClipId", "")
                     .takeIf { it.isNotBlank() && it != "null" }
-                    ?: clips.firstOrNull()?.id
+                    ?: clips.firstOrNull()?.id,
+                eqEnabled = item.optBoolean("eqEnabled", false),
+                    eqBassDb = item.optInt("eqBassDb", 0)
+                                .coerceIn(-10, 10),
+                eqMidDb = item.optInt("eqMidDb", 0)
+                                .coerceIn(-10, 10),
+                eqTrebleDb = item.optInt("eqTrebleDb", 0)
+                                .coerceIn(-10, 10),
             )
         }
     }
@@ -91,6 +98,10 @@ class ProjectStore(context: Context) {
                         put("isMuted", clip.isMuted)
                         put("name", clip.name)
                         put("volume", clip.volume)
+                        put("eqEnabled", project.eqEnabled)
+                        put("eqBassDb", project.eqBassDb)
+                        put("eqMidDb", project.eqMidDb)
+                        put("eqTrebleDb", project.eqTrebleDb)
                     }
                 )
             }
